@@ -1,0 +1,30 @@
+# 비밀 정보 (API 키)
+.env
+.env.*
+!.env.example
+*.zip
+
+# 설치 패키지 (npm install로 다시 생성)
+node_modules/
+
+# 렌더링 결과물
+out/
+
+# 빌드 결과물, 캐시
+build/
+dist/
+.cache/
+.remotion/
+
+# 로그
+*.log
+
+# 운영체제, 에디터 파일
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+# 개인용 Claude Code 설정
+.claude/settings.local.json
