@@ -1,4 +1,6 @@
-import {Video} from '@remotion/media';
+import {PoppingWordCaptions} from './popping-word-captions.element';
+import {WordHighlightCaptions} from './word-highlight-captions.element';
+import {Audio, Video} from '@remotion/media';
 import {loadFont} from '@remotion/google-fonts/NotoSansKR';
 import React from 'react';
 import {
@@ -38,6 +40,10 @@ type Stat = {
 };
 
 export type NewsBriefProps = {
+	/** 내레이션 파일(public 기준). 비우면 소리 없음 */
+	readonly voice?: string;
+	/** 오프닝 음악 파일(public 기준). 비우면 음악 없음 */
+	readonly bgm?: string;
 	readonly dateLabel: string;
 	readonly headline: readonly [string, string];
 	readonly sub: string;
@@ -459,7 +465,169 @@ export const NewsBrief: React.FC<NewsBriefProps> = (props) => {
 					rotate: '0.1deg'
 				}}
 			/>
+			{props.bgm ? <Audio name="오프닝 BGM" src={staticFile(props.bgm)} /> : null}
+			{props.voice ? <>
+				<Audio name="앵커 내레이션" src={staticFile(props.voice)} from={89} volume={1.32} />
+				<WordHighlightCaptions
+					combineTokensWithinMilliseconds={800}
+					width={682}
+					captions={[{
+						text: '뉴스',
+						startMs: 1200,
+						endMs: 1580,
+						timestampMs: 1390,
+						confidence: null
+					}, {
+						text: ' 브리핑입니다.',
+						startMs: 1580,
+						endMs: 2580,
+						timestampMs: 2080,
+						confidence: null
+					}, {
+						text: ' AI',
+						startMs: 3140,
+						endMs: 3440,
+						timestampMs: 3290,
+						confidence: null
+					}, {
+						text: ' 반도체',
+						startMs: 3440,
+						endMs: 3880,
+						timestampMs: 3660,
+						confidence: null
+					}, {
+						text: ' 수출이',
+						startMs: 3880,
+						endMs: 4800,
+						timestampMs: 4340,
+						confidence: null
+					}, {
+						text: ' 역대',
+						startMs: 4800,
+						endMs: 5140,
+						timestampMs: 4970,
+						confidence: null
+					}, {
+						text: ' 최대',
+						startMs: 5140,
+						endMs: 5320,
+						timestampMs: 5230,
+						confidence: null
+					}, {
+						text: ' 를',
+						startMs: 5320,
+						endMs: 5480,
+						timestampMs: 5400,
+						confidence: null
+					}, {
+						text: ' 기록했습니다.',
+						startMs: 5480,
+						endMs: 6400,
+						timestampMs: 5940,
+						confidence: null
+					}, {
+						text: ' 12월',
+						startMs: 8540,
+						endMs: 8860,
+						timestampMs: 8700,
+						confidence: null
+					}, {
+						text: ' 1일부터',
+						startMs: 8860,
+						endMs: 9360,
+						timestampMs: 9110,
+						confidence: null
+					}, {
+						text: ' 21일까지',
+						startMs: 9360,
+						endMs: 10520,
+						timestampMs: 9940,
+						confidence: null
+					}, {
+						text: ' 수출액은',
+						startMs: 10520,
+						endMs: 11120,
+						timestampMs: 10820,
+						confidence: null
+					}, {
+						text: ' 87억',
+						startMs: 11120,
+						endMs: 11720,
+						timestampMs: 11420,
+						confidence: null
+					}, {
+						text: ' 달러입니다.',
+						startMs: 11720,
+						endMs: 12400,
+						timestampMs: 12060,
+						confidence: null
+					}, {
+						text: ' 지난해',
+						startMs: 14500,
+						endMs: 14800,
+						timestampMs: 14650,
+						confidence: null
+					}, {
+						text: ' 같은',
+						startMs: 14800,
+						endMs: 15000,
+						timestampMs: 14900,
+						confidence: null
+					}, {
+						text: ' 기간보다',
+						startMs: 15000,
+						endMs: 16380,
+						timestampMs: 15690,
+						confidence: null
+					}, {
+						text: ' 21',
+						startMs: 16380,
+						endMs: 16740,
+						timestampMs: 16560,
+						confidence: null
+					}, {
+						text: '%',
+						startMs: 16740,
+						endMs: 16760,
+						timestampMs: 16750,
+						confidence: null
+					}, {
+						text: ' 늘었습니다.',
+						startMs: 17020,
+						endMs: 17760,
+						timestampMs: 17390,
+						confidence: null
+					}, {
+						text: ' 산업통상자원부와',
+						startMs: 20480,
+						endMs: 21840,
+						timestampMs: 21160,
+						confidence: null
+					}, {
+						text: ' 관세청',
+						startMs: 21840,
+						endMs: 22300,
+						timestampMs: 22070,
+						confidence: null
+					}, {
+						text: ' 자료였습니다.',
+						startMs: 22300,
+						endMs: 23100,
+						timestampMs: 22700,
+						confidence: null
+					}]}
+					durationInFrames={720}
+					style={{
+						bottom: 120,
+						left: '50%',
+						transform: 'translateX(-50%)',
+						position: 'absolute'
+					}}
+					from={89}
+				/>
+			</> : null}
 			<Marker from={808} />
+			<Marker from={153} />
 		</>
 	);
 };

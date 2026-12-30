@@ -28,3 +28,6 @@ Desktop.ini
 
 # 개인용 Claude Code 설정
 .claude/settings.local.json
+
+# 목소리 비교용 음성
+목소리비교/

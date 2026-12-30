@@ -1,3 +1,4 @@
+import {ProductSketchCaption, ProductSketchVoice} from './SketchCaptions';
 import {ProductSketch, productSketchDefaults, SKETCH_FRAMES} from './ProductSketch';
 import {MapStory, mapStoryDefaults, MAP_STORY_FRAMES} from './MapStory';
 import {MapStory3D} from './MapStory3D';
@@ -119,10 +120,15 @@ function Forecast({answer=false}){
 export const Root=()=><>
  <Composition id="WeatherVideo" component={WeatherVideo} defaultProps={{lat: null, lon: null, demo: null, weather: null, error: null}} calculateMetadata={loadWeather} durationInFrames={WEATHER_FRAMES} fps={30} width={1080} height={1920}/>
  <Composition id="ProductSketch" component={ProductSketch} defaultProps={productSketchDefaults} durationInFrames={SKETCH_FRAMES} fps={30} width={1920} height={1080}/>
+ <Composition id="ProductSketchVoice" component={ProductSketchVoice} durationInFrames={600} fps={30} width={1920} height={1080} defaultProps={{brand: '수담결', name: ['데일리', '수분', '크림'], points: ['24시간 보습', '민감성 테스트 완료', '식물 유래 성분'], listPrice: 29000, discount: 30, salePrice: 20300, cta: '지금 주문하기'}} />
+ <Composition id="ProductSketchCaption" component={ProductSketchCaption} durationInFrames={450} fps={30} width={1920} height={1080} defaultProps={{brand: '수담결', name: ['데일리', '수분', '크림'], points: ['24시간 보습', '민감성 테스트 완료', '식물 유래 성분'], listPrice: 29000, discount: 30, salePrice: 20300, cta: '지금 주문하기'}} />
  <Composition id="MapFlight" component={MapFlight} defaultProps={mapFlightDefaults} durationInFrames={MAP_FLIGHT_FRAMES} fps={30} width={1920} height={1080}/>
  <Composition id="BusRide3D" component={BusRide} durationInFrames={1380} fps={30} width={1920} height={1080} defaultProps={{scene: 'bus-scene.json', buildings: 'map-buildings-real.json', start: '강남역', end: '한강공원', distanceKm: 4.2, credit: '정류장 서울특별시 버스 정보 · 건물 © 국토교통부 GIS건물통합정보(브이월드) · 지도 © OpenStreetMap contributors'}} />
  <Composition id="MapStory3D" component={MapStory3D} defaultProps={{ground: 'map-ground.jpg', buildings: 'map-buildings-real.json', start: '강남역', end: '한강공원', stops: [{name: '길마중길', meters: 840}, {name: '반포대로', meters: 2760}], distanceKm: 4.2, walkMinutes: 52, credit: '건물 © 국토교통부 GIS건물통합정보(브이월드) · 지도 © OpenStreetMap contributors'}} durationInFrames={540} fps={30} width={1920} height={1080}/>
  <Composition id="MapStory" component={MapStory} defaultProps={mapStoryDefaults} durationInFrames={MAP_STORY_FRAMES} fps={30} width={1920} height={1080}/>
+ <Composition id="AttiFilmVoiceSerena" component={AttiSocial} durationInFrames={1500} fps={30} width={1920} height={1080} defaultProps={{listPrice: 29000, discount: 30, salePrice: 20300, realArt: true, darkGallery: true, voice: true, voiceFile: 'serena', music: 'atti/arabesque-1.wav', likes: 0, siteUrl: ''}} />
+ <Composition id="AttiFilmVoiceJiyeon" component={AttiSocial} durationInFrames={1500} fps={30} width={1920} height={1080} defaultProps={{listPrice: 29000, discount: 30, salePrice: 20300, realArt: true, darkGallery: true, voice: true, voiceFile: 'jiyeon', music: 'atti/arabesque-1.wav', likes: 0, siteUrl: ''}} />
+ <Composition id="AttiFilmVoice" component={AttiSocial} durationInFrames={1500} fps={30} width={1920} height={1080} defaultProps={{listPrice: 29000, discount: 30, salePrice: 20300, realArt: true, darkGallery: true, voice: true, voiceFile: 'vivian', music: 'atti/arabesque-1.wav', likes: 0, siteUrl: ''}} />
  <Composition id="AttiFilmSocial" component={AttiSocial} durationInFrames={1500} fps={30} width={1920} height={1080} defaultProps={{listPrice: 29000, discount: 30, salePrice: 20300, realArt: true, darkGallery: true, voice: false, music: 'atti/arabesque-1.wav', likes: 0, siteUrl: ''}} />
  <Composition id="AttiFilmArt" component={AttiFilm} durationInFrames={900} fps={30} width={1920} height={1080} defaultProps={{listPrice: 29000, discount: 30, salePrice: 20300, realArt: true}} />
  <Composition id="AttiFilm" component={AttiFilm} durationInFrames={900} fps={30} width={1920} height={1080} defaultProps={{listPrice: 29000, discount: 30, salePrice: 20300, realArt: false}} />
@@ -132,6 +138,7 @@ export const Root=()=><>
  <Composition id="CardNews" component={CardNews} defaultProps={cardNewsDefaults} durationInFrames={cardNewsDuration(cardNewsDefaults.cards.length)} fps={30} width={1080} height={1080}/>
  <Composition id="ReelsCaption" component={ReelsCaption} defaultProps={reelsCaptionDefaults} durationInFrames={450} fps={30} width={1080} height={1920}/>
  <Composition id="DataChart" component={DataChart} defaultProps={dataChartDefaults} durationInFrames={480} fps={30} width={1920} height={1080}/>
+ <Composition id="NewsBriefVoice" component={NewsBrief} defaultProps={{...newsBriefDefaults, voice: 'news-anchor2.wav', bgm: 'news-bgm2.wav'}} durationInFrames={809} fps={30} width={1920} height={1080}/>
  <Composition id="NewsBrief" component={NewsBrief} defaultProps={newsBriefDefaults} durationInFrames={809} fps={30} width={1920} height={1080}/>
  <Composition id="Practice" component={Forecast} defaultProps={{answer:false}} durationInFrames={240} fps={30} width={720} height={1280}/>
  <Composition id="Answer" component={Forecast} defaultProps={{answer:true}} durationInFrames={240} fps={30} width={720} height={1280}/>

@@ -218,6 +218,15 @@ const Reels: React.FC = () => {
 	);
 };
 
+// 목소리별 내레이션 구간 [시작, 끝] 프레임. 이때 음악을 낮춘다
+const SPOKEN: Record<string, readonly (readonly [number, number])[]> = {
+	vivian: [[16, 77], [134, 217], [314, 407], [494, 577], [684, 784], [822, 912], [932, 991], [1050, 1119], [1164, 1221], [1376, 1486]],
+	jiyeon: [[16, 76], [134, 195], [314, 389], [494, 561], [684, 754], [822, 890], [932, 976], [1050, 1109], [1164, 1228], [1376, 1456]],
+	serena: [[16, 75], [134, 195], [314, 402], [494, 558], [684, 777], [822, 912], [932, 970], [1050, 1104], [1164, 1228], [1376, 1478]],
+};
+const musicVolume = (frame: number, voiceFile: string) =>
+	Math.min(1, ...(SPOKEN[voiceFile] ?? []).map(([from, to]) => interpolate(frame, [from - 12, from - 2, to, to + 20], [1, 0.28, 0.28, 1], clamp)));
+
 const FadeIn: React.FC<{children: React.ReactNode}> = ({children}) => <AbsoluteFill style={{opacity: interpolate(useCurrentFrame(), [0, 10], [0, 1], clamp)}}>{children}</AbsoluteFill>;
 
 export const AttiSocial: React.FC<AttiSocialProps> = (props) => (
@@ -250,20 +259,25 @@ export const AttiSocial: React.FC<AttiSocialProps> = (props) => (
 		</Sequence>
 		{props.music ? (
 			<Sequence name="배경음악" layout="none">
-				<Audio src={staticFile(props.music)} />
+				<Audio src={staticFile(props.music)} volume={(f) => (props.voice !== false && props.voiceFile ? musicVolume(f, props.voiceFile) : 1)} />
 			</Sequence>
 		) : null}
 		<Sequence name="내레이션 6" from={822} durationInFrames={120}>
-			{props.voice !== false && <Audio src={staticFile('atti/narration-6.wav')} />}
+			{props.voice !== false && <Audio src={staticFile(`atti/${props.voiceFile ?? 'narration'}-6.wav`)} volume={props.voiceFile ? 1.7 : 1} />}
 		</Sequence>
 		<Sequence name="내레이션 7" from={932} durationInFrames={120}>
-			{props.voice !== false && <Audio src={staticFile('atti/narration-7.wav')} />}
+			{props.voice !== false && <Audio src={staticFile(`atti/${props.voiceFile ?? 'narration'}-7.wav`)} volume={props.voiceFile ? 1.7 : 1} />}
 		</Sequence>
 		<Sequence name="내레이션 8" from={1050} durationInFrames={120}>
-			{props.voice !== false && <Audio src={staticFile('atti/narration-8.wav')} />}
+			{props.voice !== false && <Audio src={staticFile(`atti/${props.voiceFile ?? 'narration'}-8.wav`)} volume={props.voiceFile ? 1.7 : 1} />}
 		</Sequence>
 		<Sequence name="내레이션 9" from={1164} durationInFrames={120}>
-			{props.voice !== false && <Audio src={staticFile('atti/narration-9.wav')} />}
+			{props.voice !== false && <Audio src={staticFile(`atti/${props.voiceFile ?? 'narration'}-9.wav`)} volume={props.voiceFile ? 1.7 : 1} />}
 		</Sequence>
+		{props.voice !== false && props.voiceFile ? (
+			<Sequence name="내레이션 10" from={1376} durationInFrames={124}>
+				<Audio src={staticFile(`atti/${props.voiceFile}-10.wav`)} volume={1.7} />
+			</Sequence>
+		) : null}
 	</AbsoluteFill>
 );

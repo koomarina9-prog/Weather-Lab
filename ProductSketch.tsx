@@ -23,6 +23,10 @@ export type ProductSketchProps = {
 	readonly discount: number;
 	readonly salePrice: number;
 	readonly cta: string;
+	/** 자막 자리를 비우려고 그림을 줄여 위로 올린다. 기본은 원래 크기 */
+	readonly captionRoom?: boolean;
+	/** [영상 초, 원래 그림 초]. 말하는 길이에 맞춰 그리는 속도를 바꾼다. 비우면 원래 속도 */
+	readonly timeMap?: readonly P[];
 };
 
 const C = {
@@ -52,6 +56,23 @@ type Surfaces = {
 	readonly pencil: CanvasRenderingContext2D;
 };
 type Draft = {readonly weight: number; readonly draw: Mark['draw']};
+
+// 꺾이는 곳에서 속도가 튀지 않게 부드럽게 잇는다 (단조 3차 보간)
+const mapTime = (t: number, keys: readonly P[]) => {
+	const n = keys.length - 1;
+	if (t >= keys[n][0]) return keys[n][1] + (t - keys[n][0]);
+	const slope = keys.slice(1).map((k, i) => (k[1] - keys[i][1]) / (k[0] - keys[i][0]));
+	const tangent = (i: number) => (i === 0 ? slope[0] : i === n ? slope[n - 1] : (2 * slope[i - 1] * slope[i]) / (slope[i - 1] + slope[i]));
+	const i = Math.max(0, keys.findIndex((k) => t < k[0]) - 1);
+	const h = keys[i + 1][0] - keys[i][0];
+	const u = (t - keys[i][0]) / h;
+	return (
+		keys[i][1] * (1 + 2 * u) * (1 - u) ** 2 +
+		keys[i + 1][1] * u * u * (3 - 2 * u) +
+		h * tangent(i) * u * (1 - u) ** 2 +
+		h * tangent(i + 1) * u * u * (u - 1)
+	);
+};
 
 const won = (n: number) => `${n.toLocaleString('en-US')}원`;
 const ease = (p: number) => Easing.inOut(Easing.quad)(Math.min(1, Math.max(0, p)));
@@ -583,12 +604,12 @@ export const ProductSketch: React.FC<ProductSketchProps> = (props) => {
 		if (!canvas || !page) return;
 		const base = canvas.getContext('2d') as CanvasRenderingContext2D;
 		const pencil = layer.getContext('2d') as CanvasRenderingContext2D;
-		const t = frame / fps + 0.12; // 첫 프레임에도 이미 선이 그어져 있다
+		const t = (props.timeMap ? mapTime(frame / fps, props.timeMap) : frame / fps) + 0.12; // 첫 프레임에도 이미 선이 그어져 있다
 		const cam = cameraAt(t);
 		const view = new DOMMatrix()
-			.translate(width / 2, height / 2)
+			.translate(width / 2, height * (props.captionRoom ? 0.435 : 0.5))
 			.rotate(cam.r)
-			.scale(cam.z)
+			.scale(cam.z * (props.captionRoom ? 0.87 : 1))
 			.translate(-cam.x, -cam.y);
 		const reset = (g: CanvasRenderingContext2D) => g.setTransform(1, 0, 0, 1, 0, 0);
 		const grain = (g: CanvasRenderingContext2D, image: HTMLCanvasElement, scale: number, mode: GlobalCompositeOperation) => {
@@ -665,7 +686,7 @@ export const ProductSketch: React.FC<ProductSketchProps> = (props) => {
 		}
 
 		continueRender(handle);
-	}, [frame, fps, width, height, page, layer, handle]);
+	}, [frame, fps, width, height, page, layer, handle, props.captionRoom, props.timeMap]);
 
 	return (
 		<AbsoluteFill style={{background: C.paper}}>

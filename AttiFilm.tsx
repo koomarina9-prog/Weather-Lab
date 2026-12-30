@@ -12,7 +12,7 @@ import {drawStroke, noise, paint, strokesOf, type Move, type PaintingName, type 
 const {fontFamily: BODONI} = loadBodoni('normal', {weights: ['700'], subsets: ['latin']});
 const {fontFamily: MYEONGJO} = loadMyeongjo('normal', {weights: ['700', '800'], ignoreTooManyRequestsWarning: true});
 
-export type AttiFilmProps = {listPrice: number; discount: number; salePrice: number; realArt: boolean; closing?: boolean; captions?: boolean; darkGallery?: boolean; /** false면 내레이션 목소리를 끈다 */ voice?: boolean};
+export type AttiFilmProps = {listPrice: number; discount: number; salePrice: number; realArt: boolean; closing?: boolean; captions?: boolean; darkGallery?: boolean; /** false면 내레이션 목소리를 끈다 */ voice?: boolean; /** 'vivian'이면 비비안 목소리, 비우면 기존 내레이션 */ voiceFile?: string};
 type Dot = [number, number, number, number, number];
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const TOP = 660; // 그림에서 화면에 보이는 부분의 시작 높이
@@ -367,31 +367,31 @@ export const AttiFilm: React.FC<AttiFilmProps> = (props) => {
 				<Caption until={96}>예술을 향기로 만날 수 있다면?</Caption>
 			</Sequence>)}
 			<Sequence name="내레이션 1" from={16} durationInFrames={130}>
-				{props.voice !== false && <Audio src={staticFile('atti/narration-1.wav')} />}
+				{props.voice !== false && <Audio src={staticFile(`atti/${props.voiceFile ?? 'narration'}-1.wav`)} volume={props.voiceFile ? 1.7 : 1} />}
 			</Sequence>
 			{props.captions !== false && (<Sequence name="자막 2" from={134} durationInFrames={96}>
 				<Caption until={96}>태양의 따스한 열정을 담고,</Caption>
 			</Sequence>)}
 			<Sequence name="내레이션 2" from={134} durationInFrames={130}>
-				{props.voice !== false && <Audio src={staticFile('atti/narration-2.wav')} />}
+				{props.voice !== false && <Audio src={staticFile(`atti/${props.voiceFile ?? 'narration'}-2.wav`)} volume={props.voiceFile ? 1.7 : 1} />}
 			</Sequence>
 			{props.captions !== false && (<Sequence name="자막 3" from={314} durationInFrames={112}>
 				<Caption until={112}>고요한 순간의 아름다움을 간직하며,</Caption>
 			</Sequence>)}
 			<Sequence name="내레이션 3" from={314} durationInFrames={130}>
-				{props.voice !== false && <Audio src={staticFile('atti/narration-3.wav')} />}
+				{props.voice !== false && <Audio src={staticFile(`atti/${props.voiceFile ?? 'narration'}-3.wav`)} volume={props.voiceFile ? 1.7 : 1} />}
 			</Sequence>
 			{props.captions !== false && (<Sequence name="자막 4" from={494} durationInFrames={96}>
 				<Caption until={96}>은은한 아름다움의 여운을 남기다.</Caption>
 			</Sequence>)}
 			<Sequence name="내레이션 4" from={494} durationInFrames={130}>
-				{props.voice !== false && <Audio src={staticFile('atti/narration-4.wav')} />}
+				{props.voice !== false && <Audio src={staticFile(`atti/${props.voiceFile ?? 'narration'}-4.wav`)} volume={props.voiceFile ? 1.7 : 1} />}
 			</Sequence>
 			{props.captions !== false && (<Sequence name="자막 5" from={684} durationInFrames={114}>
 				<Caption until={114}>세 개의 명화, 세 가지 향기.</Caption>
 			</Sequence>)}
 			<Sequence name="내레이션 5" from={684} durationInFrames={130}>
-				{props.voice !== false && <Audio src={staticFile('atti/narration-5.wav')} />}
+				{props.voice !== false && <Audio src={staticFile(`atti/${props.voiceFile ?? 'narration'}-5.wav`)} volume={props.voiceFile ? 1.7 : 1} />}
 			</Sequence>
 		</AbsoluteFill>
 	);
