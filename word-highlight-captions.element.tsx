@@ -96,7 +96,8 @@ const CaptionPage: React.FC<{
 						fontFamily,
 						fontWeight,
 						text,
-						validateFontIsLoaded: true,
+						// Montserrat에 한글이 없어 한글만 있는 단어는 검사가 잘못 실패한다. 로딩은 waitUntilDone으로 기다린다
+						validateFontIsLoaded: false,
 						withinWidth: maximumTokenWidth,
 					}).fontSize,
 			);
@@ -107,7 +108,8 @@ const CaptionPage: React.FC<{
 				fontFamily,
 				fontWeight,
 				text: page.text,
-				validateFontIsLoaded: true,
+				// Montserrat에 한글이 없어 한글만 있는 단어는 검사가 잘못 실패한다. 로딩은 waitUntilDone으로 기다린다
+				validateFontIsLoaded: false,
 				withinWidth: availableWidth,
 			}).fontSize,
 			...tokenFontSizes,

@@ -612,7 +612,7 @@ export const NewsBrief: React.FC<NewsBriefProps> = (props) => {
 					}]}
 					durationInFrames={720}
 					style={{
-						bottom: 120,
+						bottom: 164,
 						left: '50%',
 						transform: 'translateX(-50%)',
 						position: 'absolute'
