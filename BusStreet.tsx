@@ -8,7 +8,31 @@ import {RealBuildings} from './RealCity';
 // 1 = 1m. x는 동쪽, z는 남쪽. 노선·정류장·건물·한강은 실제 좌표, 가로수·차·간판·정류장 모양은 연출이다
 const TO_METERS = 1 / 0.7185;
 export const HAZE = '#DCE6EA';
-const SUN = new THREE.Vector3(-0.62, 0.62, 0.55).normalize();
+
+// 시간대: 0 = 오후, 0.5 = 해 질 무렵, 1 = 노을. 해는 서쪽 하늘을 따라 내려간다
+const MOODS = {
+	low: ['#DCE6EA', '#F6D9A8', '#FF9A4E'],
+	mid: ['#9CC8E8', '#E3C3A6', '#E8707A'],
+	high: ['#3F8AD2', '#5F8FC4', '#3E4A8C'],
+	cloud: ['#FFFFFF', '#FFE6C2', '#FF9C86'],
+	light: ['#FFE6BE', '#FFC27A', '#FF8A4A'],
+	top: ['#DCEBFF', '#D5DDF2', '#A9A3D6'],
+	floor: ['#C9BCA6', '#CDB08C', '#9A7470'],
+	deep: ['#2F6F8F', '#4A6C86', '#4A3F6B'],
+	water: ['#A9D0E8', '#EFC79A', '#FF9E6C'],
+} as const;
+export type Mood = Record<keyof typeof MOODS, THREE.Color> & {readonly sun: THREE.Vector3; readonly dusk: number};
+export const moodAt = (dusk: number): Mood => {
+	const i = dusk < 0.5 ? 0 : 1;
+	const t = Math.min(1, Math.max(0, dusk * 2 - i));
+	const colors = Object.fromEntries(Object.entries(MOODS).map(([k, c]) => [k, new THREE.Color(c[i]).lerp(new THREE.Color(c[i + 1]), t)])) as Record<keyof typeof MOODS, THREE.Color>;
+	// 방위(북쪽에서 서쪽으로 잰 라디안)와 높이
+	const turn = [2.3, 1.45, 0.63];
+	const a = turn[i] + (turn[i + 1] - turn[i]) * t;
+	const high = [0.72, 0.3, 0.085];
+	const h = high[i] + (high[i + 1] - high[i]) * t;
+	return {...colors, dusk, sun: new THREE.Vector3(-Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h))};
+};
 const FONT = '"Noto Sans KR"';
 
 export type Stop = {readonly name: string; readonly id: string; readonly s: number};
@@ -214,26 +238,34 @@ float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n2(p);p=p*2.03+17.;a*=.5;}return v;}`;
 
-const Sky: React.FC<{readonly eye: THREE.Vector3; readonly time: number}> = ({eye, time}) => {
+const Sky: React.FC<{readonly eye: THREE.Vector3; readonly time: number; readonly mood: Mood}> = ({eye, time, mood}) => {
 	const material = useMemo(
 		() =>
 			new THREE.ShaderMaterial({
 				side: THREE.BackSide,
 				depthWrite: false,
 				depthTest: false,
-				uniforms: {time: {value: 0}, sun: {value: SUN}, low: {value: new THREE.Color(HAZE)}, high: {value: new THREE.Color('#3F8AD2')}, mid: {value: new THREE.Color('#9CC8E8')}},
+				uniforms: {time: {value: 0}, dusk: {value: 0}, sun: {value: mood.sun}, low: {value: mood.low}, high: {value: mood.high}, mid: {value: mood.mid}, cloud: {value: mood.cloud}},
 				vertexShader: 'varying vec3 d; void main(){d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-				fragmentShader: `varying vec3 d; uniform float time; uniform vec3 sun,low,mid,high; ${NOISE}
+				fragmentShader: `varying vec3 d; uniform float time,dusk; uniform vec3 sun,low,mid,high,cloud; ${NOISE}
 				void main(){vec3 v=normalize(d); float y=max(v.y,0.);
 				vec3 c=mix(low,mid,smoothstep(0.,.16,y)); c=mix(c,high,smoothstep(.12,.75,y));
 				vec2 q=v.xz/(y+.18)*1.5+vec2(time*.006,0.); float k=smoothstep(.5,.82,fbm(q))*smoothstep(.02,.2,y);
-				c=mix(c,vec3(1.),k*.82); float s=max(dot(v,sun),0.); c+=vec3(1.,.82,.55)*(pow(s,350.)*1.2+pow(s,12.)*.18);
+				c=mix(c,cloud,k*.82); float s=max(dot(v,sun),0.); c+=mix(vec3(1.,.82,.55),vec3(1.,.5,.18),dusk)*(pow(s,350.)*(1.2-dusk*.7)+pow(s,12.)*(.18+dusk*.28));
+				c=mix(c,vec3(1.,.93,.7),smoothstep(.99955,.9997,s)*smoothstep(.3,.7,dusk)); c=min(c,vec3(1.));
 				gl_FragColor=vec4(c,1.); #include <colorspace_fragment>
 				}`.replace(' #include', '\n#include'),
 			}),
 		[],
 	);
-	material.uniforms.time.value = time;
+	const u = material.uniforms;
+	u.time.value = time;
+	u.dusk.value = mood.dusk;
+	u.sun.value = mood.sun;
+	u.low.value = mood.low;
+	u.mid.value = mood.mid;
+	u.high.value = mood.high;
+	u.cloud.value = mood.cloud;
 	return (
 		<mesh position={eye} material={material} renderOrder={-30} frustumCulled={false}>
 			<sphereGeometry args={[4000, 48, 32]} />
@@ -241,26 +273,32 @@ const Sky: React.FC<{readonly eye: THREE.Vector3; readonly time: number}> = ({ey
 	);
 };
 
-const Water: React.FC<{readonly geometry: THREE.BufferGeometry; readonly time: number}> = ({geometry, time}) => {
+const Water: React.FC<{readonly geometry: THREE.BufferGeometry; readonly time: number; readonly mood: Mood}> = ({geometry, time, mood}) => {
 	const material = useMemo(
 		() =>
 			new THREE.ShaderMaterial({
 				depthWrite: false,
-				uniforms: {time: {value: 0}, sun: {value: SUN}, deep: {value: new THREE.Color('#2F6F8F')}, sky: {value: new THREE.Color('#A9D0E8')}, haze: {value: new THREE.Color(HAZE)}},
+				uniforms: {time: {value: 0}, dusk: {value: 0}, sun: {value: mood.sun}, deep: {value: mood.deep}, sky: {value: mood.water}, haze: {value: mood.low}},
 				vertexShader: 'varying vec3 w; void main(){vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; gl_Position=projectionMatrix*viewMatrix*q;}',
-				fragmentShader: `varying vec3 w; uniform float time; uniform vec3 sun,deep,sky,haze; ${NOISE}
+				fragmentShader: `varying vec3 w; uniform float time,dusk; uniform vec3 sun,deep,sky,haze; ${NOISE}
 				float wave(vec2 p){return n2(p*.55+vec2(time*.7,time*.3))*.6+n2(p*1.7-vec2(time*.9,-time*.5))*.28+n2(p*.09+time*.1)*1.4;}
 				void main(){vec3 v=cameraPosition-w; float dist=length(v); v/=dist; vec2 p=w.xz; float e=.35, f=1./(1.+dist*.012);
 				float a=wave(p); vec3 n=normalize(vec3((a-wave(p+vec2(e,0.)))*f*.9,1.,(a-wave(p+vec2(0.,e)))*f*.9));
 				float fr=.12+.88*pow(1.-max(dot(n,v),0.),3.); vec3 c=mix(deep,sky,fr);
-				float g=pow(max(dot(reflect(-sun,n),v),0.),90.); c+=vec3(1.,.9,.7)*g*.9;
+				float g=pow(max(dot(reflect(-sun,n),v),0.),90.); c+=mix(vec3(1.,.9,.7),vec3(1.,.62,.28),dusk)*(g*.9+dusk*.45*pow(max(dot(reflect(-sun,n),v),0.),14.));
 				c=mix(c,haze,1.-exp(-dist*.00028)); gl_FragColor=vec4(c,1.);
 				#include <colorspace_fragment>
 				}`,
 			}),
 		[],
 	);
-	material.uniforms.time.value = time;
+	const u = material.uniforms;
+	u.time.value = time;
+	u.dusk.value = mood.dusk;
+	u.sun.value = mood.sun;
+	u.deep.value = mood.deep;
+	u.sky.value = mood.water;
+	u.haze.value = mood.low;
 	return <mesh geometry={geometry} material={material} renderOrder={-18} frustumCulled={false} />;
 };
 
@@ -326,7 +364,8 @@ const lampGeometry = () =>
 		plain(new THREE.BoxGeometry(0.75, 0.12, 0.28).translate(-2.6, 8.3, 0)),
 	]);
 
-const Greenery: React.FC<{readonly scene: Scene}> = ({scene}) => {
+const Greenery: React.FC<{readonly scene: Scene; readonly dusk: number}> = ({scene, dusk}) => {
+	const bulb = useMemo(() => new THREE.BoxGeometry(0.7, 0.08, 0.3).translate(-2.6, 8.22, 0), []);
 	const tree = useMemo(treeGeometry, []);
 	const lamp = useMemo(lampGeometry, []);
 	const [trees, lamps] = useMemo(() => {
@@ -363,6 +402,9 @@ const Greenery: React.FC<{readonly scene: Scene}> = ({scene}) => {
 			</Instances>
 			<Instances geometry={lamp} matrices={lamps}>
 				<meshLambertMaterial color="#8C949A" />
+			</Instances>
+			<Instances geometry={bulb} matrices={lamps} shadow={false}>
+				<meshBasicMaterial color={new THREE.Color('#9AA0A4').lerp(new THREE.Color('#FFE9B8'), Math.min(1, Math.max(0, dusk * 2.4 - 0.7)))} />
 			</Instances>
 		</>
 	);
@@ -419,7 +461,7 @@ const shopTexture = () =>
 		});
 	});
 
-const Shops: React.FC<{readonly scene: Scene}> = ({scene}) => {
+const Shops: React.FC<{readonly scene: Scene; readonly dusk: number}> = ({scene, dusk}) => {
 	const map = useMemo(shopTexture, []);
 	const geometry = useMemo(() => {
 		const p: number[] = [];
@@ -457,7 +499,7 @@ const Shops: React.FC<{readonly scene: Scene}> = ({scene}) => {
 	}, [scene]);
 	return (
 		<mesh geometry={geometry} receiveShadow>
-			<meshLambertMaterial map={map} side={THREE.DoubleSide} emissive="#FFFFFF" emissiveMap={map} emissiveIntensity={0.22} />
+			<meshLambertMaterial map={map} side={THREE.DoubleSide} emissive="#FFFFFF" emissiveMap={map} emissiveIntensity={0.22 + dusk * 0.5} />
 		</mesh>
 	);
 };
@@ -879,7 +921,8 @@ export const Street: React.FC<{
 	readonly bus: {readonly s: number; readonly open: number} | null;
 	readonly walkers: boolean;
 	readonly river: boolean;
-}> = ({scene, buildings, eye, look, near, time, bus, walkers, river}) => {
+	readonly mood: Mood;
+}> = ({scene, buildings, eye, look, near, time, bus, walkers, river, mood}) => {
 	const maps = useMemo(() => ({road: roadTexture(), paving: pavingTexture(), grass: grassTexture()}), []);
 	const geo = useMemo(() => {
 		const walks: THREE.BufferGeometry[] = [];
@@ -931,16 +974,19 @@ export const Street: React.FC<{
 	target.updateMatrixWorld();
 	const ground = {receiveShadow: true, frustumCulled: false} as const;
 	const half = 120;
+	const {dusk} = mood;
+	// 그림자가 끝없이 길어지지 않게 조명은 해보다 조금 높게 둔다
+	const beam = new THREE.Vector3(mood.sun.x, Math.max(0.2, mood.sun.y), mood.sun.z).normalize();
 	return (
 		<>
-			<fog attach="fog" args={[HAZE, 260, 5200]} />
-			<hemisphereLight args={['#DCEBFF', '#C9BCA6', 2]} />
+			<fog attach="fog" args={[mood.low, 260 - dusk * 120, 5200 - dusk * 1400]} />
+			<hemisphereLight color={mood.top} groundColor={mood.floor} intensity={2 - dusk * 0.85} />
 			<primitive object={target} />
 			<directionalLight
 				target={target}
-				position={[target.position.x + SUN.x * 260, SUN.y * 260, target.position.z + SUN.z * 260]}
-				intensity={2.7}
-				color="#FFE6BE"
+				position={[target.position.x + beam.x * 360, beam.y * 360, target.position.z + beam.z * 360]}
+				intensity={2.7 - dusk * 0.5}
+				color={mood.light}
 				castShadow
 				shadow-mapSize={[4096, 4096]}
 				shadow-bias={-0.0004}
@@ -950,9 +996,9 @@ export const Street: React.FC<{
 				shadow-camera-top={half}
 				shadow-camera-bottom={-half}
 				shadow-camera-near={1}
-				shadow-camera-far={620}
+				shadow-camera-far={760}
 			/>
-			<Sky eye={eye} time={time} />
+			<Sky eye={eye} time={time} mood={mood} />
 			{/* 평평한 땅은 아래에서 위 순서로 그려 겹침 깜빡임을 막는다 */}
 			<mesh rotation={[-Math.PI / 2, 0, 0]} position={[2000, 0, 1000]} renderOrder={-20} {...ground}>
 				<planeGeometry args={[30000, 30000]} />
@@ -961,7 +1007,7 @@ export const Street: React.FC<{
 			<mesh geometry={geo.parks} renderOrder={-19} {...ground}>
 				<meshLambertMaterial map={maps.grass} depthWrite={false} />
 			</mesh>
-			<Water geometry={geo.water} time={time} />
+			<Water geometry={geo.water} time={time} mood={mood} />
 			<mesh geometry={geo.side} renderOrder={-17} {...ground}>
 				<meshLambertMaterial color="#666B70" depthWrite={false} side={THREE.DoubleSide} />
 			</mesh>
@@ -987,10 +1033,10 @@ export const Street: React.FC<{
 				<meshLambertMaterial color="#B4B8B8" />
 			</Instances>
 			<group scale={TO_METERS}>
-				<RealBuildings file={buildings} sight={{camera: eye, car: eye, radius: 0}} />
+				<RealBuildings file={buildings} sight={{camera: eye, car: eye, radius: 0}} glow={Math.max(0, dusk - 0.3) * 0.95} />
 			</group>
-			<Shops scene={scene} />
-			<Greenery scene={scene} />
+			<Shops scene={scene} dusk={dusk} />
+			<Greenery scene={scene} dusk={dusk} />
 			<Traffic scene={scene} near={near} time={time} />
 			{scene.stops.filter((q) => Math.abs(q.s - near) < 400).map((q) => <Shelter key={q.id} scene={scene} stop={q} />)}
 			{near < 400 ? <SubwayExit scene={scene} s={77} /> : null}

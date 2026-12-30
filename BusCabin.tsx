@@ -72,14 +72,15 @@ export const Cabin: React.FC<{
 	readonly steer: number;
 	readonly label: string;
 	readonly name: string;
-}> = ({yaw, pitch, fov, sway, steer, label, name}) => {
+	readonly dusk: number;
+}> = ({yaw, pitch, fov, sway, steer, label, name, dusk}) => {
 	const sign = useMemo(() => led(label, name), [label, name]);
 	const F = -2.75; // 앞유리
 	return (
 		<>
 			<Lens yaw={yaw} pitch={pitch} fov={fov} />
-			<ambientLight intensity={1.5} color="#EAF1F7" />
-			<directionalLight position={[-3, 3.4, -5]} intensity={2.1} color="#FFE2B4" />
+			<ambientLight intensity={1.5 - dusk * 0.75} color={new THREE.Color('#EAF1F7').lerp(new THREE.Color('#F0D2C6'), dusk)} />
+			<directionalLight position={[-3, 3.4, -5]} intensity={2.1 - dusk * 0.5} color={new THREE.Color('#FFE2B4').lerp(new THREE.Color('#FF9350'), dusk)} />
 			<pointLight position={[0, 0.55, -1]} intensity={1.1} distance={5} color="#FFFFFF" />
 
 			{/* 바닥과 천장 */}
@@ -192,6 +193,60 @@ export const Cabin: React.FC<{
 			{/* 바로 앞자리 등받이 */}
 			<Box at={[0.86, -1.02, -0.92]} size={[0.46, 0.78, 0.09]} color="#2F6CB3" turn={[0.12, 0, 0]} />
 			<Pole from={[0.66, -0.6, -0.9]} to={[1.06, -0.6, -0.9]} r={0.02} />
+		</>
+	);
+};
+
+/** 창가 자리에서 창밖을 본다. side: 1 = 오른쪽 창, -1 = 왼쪽 창 (앞쪽이 화면의 왼쪽 / 오른쪽) */
+export const WindowSeat: React.FC<{readonly side: 1 | -1; readonly fov: number; readonly dusk: number; readonly bob: number}> = ({side, fov, dusk, bob}) => {
+	const f = -side; // 화면에서 버스 앞쪽 방향
+	const shine = useMemo(() => {
+		const c = document.createElement('canvas');
+		c.width = 512;
+		c.height = 256;
+		const g = c.getContext('2d') as CanvasRenderingContext2D;
+		for (const [x, w, a] of [[60, 70, 0.16], [165, 22, 0.12], [380, 46, 0.1]]) {
+			const s = g.createLinearGradient(x, 0, x + w + 90, 0);
+			s.addColorStop(0, 'rgba(255,255,255,0)');
+			s.addColorStop(0.5, `rgba(255,255,255,${a})`);
+			s.addColorStop(1, 'rgba(255,255,255,0)');
+			g.fillStyle = s;
+			g.beginPath();
+			g.moveTo(x + 90, 0);
+			g.lineTo(x + w + 90, 0);
+			g.lineTo(x + w, 256);
+			g.lineTo(x, 256);
+			g.fill();
+		}
+		return new THREE.CanvasTexture(c);
+	}, []);
+	return (
+		<>
+			<Lens yaw={0} pitch={-0.02} fov={fov} />
+			<ambientLight intensity={1.15 - dusk * 0.5} color={new THREE.Color('#EAF1F7').lerp(new THREE.Color('#EBC9C0'), dusk)} />
+			<directionalLight position={[f * 2, 2.4, -4]} intensity={2.2 - dusk * 0.4} color={new THREE.Color('#FFE2B4').lerp(new THREE.Color('#FF9350'), dusk)} />
+			<pointLight position={[0, 0.7, 0.5]} intensity={0.9} distance={4} />
+			<group position={[0, 0.14 + bob, -0.35]}>
+				{/* 창틀 */}
+				<Box at={[0, -0.86, -0.92]} size={[4.4, 0.8, 0.12]} color="#CFD2CF" />
+				<Box at={[0, -0.475, -0.86]} size={[4.4, 0.05, 0.2]} color="#5B636A" />
+				<Box at={[0, 0.7, -0.92]} size={[4.4, 0.6, 0.12]} color="#DDDED9" />
+				<Box at={[0, 0.39, -0.88]} size={[4.4, 0.04, 0.12]} color="#3A4147" />
+				<Box at={[f * 1.02, 0.03, -0.92]} size={[0.13, 1.2, 0.12]} color="#3A4147" />
+				<Box at={[-f * 1.18, 0.03, -0.92]} size={[0.13, 1.2, 0.12]} color="#3A4147" />
+				<mesh position={[-f * 0.08, -0.04, -0.9]}>
+					<planeGeometry args={[2.1, 0.84]} />
+					<meshBasicMaterial map={shine} transparent depthWrite={false} />
+				</mesh>
+				{/* 하차벨과 앞자리 */}
+				<Box at={[f * 1.02, 0.1, -0.84]} size={[0.09, 0.13, 0.05]} color="#E9EAE6" />
+				<mesh position={[f * 1.02, 0.1, -0.81]} rotation={[Math.PI / 2, 0, 0]}>
+					<cylinderGeometry args={[0.027, 0.027, 0.02, 24]} />
+					<meshBasicMaterial color="#E5402E" />
+				</mesh>
+				<Box at={[f * 0.8, -0.62, -0.62]} size={[0.11, 0.8, 0.46]} color="#2F6CB3" turn={[0, 0, f * -0.12]} />
+				<Pole from={[f * 0.76, -0.2, -0.82]} to={[f * 0.76, -0.2, -0.42]} r={0.02} />
+			</group>
 		</>
 	);
 };

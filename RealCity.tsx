@@ -136,6 +136,27 @@ const facade = (look: Look) => {
 	return t;
 };
 
+// 저녁에 불이 켜진 창(창 8칸 × 8층 중 일부)
+const litWindows = () => {
+	const c = document.createElement('canvas');
+	c.width = CELL * 8;
+	c.height = CELL * 8;
+	const g = c.getContext('2d') as CanvasRenderingContext2D;
+	g.fillStyle = '#000';
+	g.fillRect(0, 0, c.width, c.height);
+	for (let i = 0; i < 64; i++) {
+		if (random(`lit${i}`) > 0.42) continue;
+		g.fillStyle = ['#FFD28A', '#FFE3B0', '#FFC36B', '#F3E9D2'][Math.floor(random(`lc${i}`) * 4)];
+		g.fillRect((i % 8) * CELL + 14, Math.floor(i / 8) * CELL + 34, 100, 56);
+	}
+	const t = new THREE.CanvasTexture(c);
+	t.wrapS = THREE.RepeatWrapping;
+	t.wrapT = THREE.RepeatWrapping;
+	t.colorSpace = THREE.SRGBColorSpace;
+	t.anisotropy = 16;
+	return t;
+};
+
 type Bag = {p: number[]; n: number[]; u: number[]; c: number[]};
 const bag = (): Bag => ({p: [], n: [], u: [], c: []});
 
@@ -246,11 +267,12 @@ const build = (rows: readonly Row[]) => {
 	return {walls: walls.map((b) => geometryOf(b, true)), tops: geometryOf(tops, false)};
 };
 
-export const RealBuildings: React.FC<{readonly file: string; readonly sight: Sight}> = ({file, sight}) => {
+export const RealBuildings: React.FC<{readonly file: string; readonly sight: Sight; readonly glow?: number}> = ({file, sight, glow}) => {
 	const cutaway = useCutaway(sight);
 	const raw = useLoader(THREE.FileLoader, staticFile(file)) as string;
 	const city = useMemo(() => build(JSON.parse(raw) as Row[]), [raw]);
 	const textures = useMemo(() => LOOKS.map(facade), []);
+	const lit = useMemo(() => (glow === undefined ? null : litWindows()), [glow === undefined]);
 	return (
 		<>
 			{city.walls.map((geometry, i) => (
@@ -260,6 +282,7 @@ export const RealBuildings: React.FC<{readonly file: string; readonly sight: Sig
 						vertexColors
 						specular={new THREE.Color('#FFE9C4').multiplyScalar(LOOKS[i].shine * 0.55)}
 						shininess={26}
+						{...(lit ? {emissive: '#FFFFFF', emissiveMap: lit, emissiveIntensity: glow} : {})}
 						shadowSide={THREE.DoubleSide}
 						onBeforeCompile={cutaway}
 					/>

@@ -11,6 +11,8 @@ const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 const HEART = 'M50 88C20 66 6 48 6 30C6 16 17 7 29 7C38 7 46 12 50 20C54 12 62 7 71 7C83 7 94 16 94 30C94 48 80 66 50 88Z';
 
 export type AttiSocialProps = AttiFilmProps & {
+	/** 배경음악 파일(public 기준). 비우면 음악 없음 */
+	music?: string;
 	/** 실제 좋아요 수. 0이면 숫자를 보여주지 않는다 */
 	likes: number;
 	/** 공식 사이트 주소. 비어 있으면 주소 줄을 보여주지 않는다 */
@@ -246,17 +248,22 @@ export const AttiSocial: React.FC<AttiSocialProps> = (props) => (
 		<Sequence name="로고·가격·버튼" from={1404} durationInFrames={96}>
 			<Closing {...props} />
 		</Sequence>
+		{props.music ? (
+			<Sequence name="배경음악" layout="none">
+				<Audio src={staticFile(props.music)} />
+			</Sequence>
+		) : null}
 		<Sequence name="내레이션 6" from={822} durationInFrames={120}>
-			<Audio src={staticFile('atti/narration-6.wav')} />
+			{props.voice !== false && <Audio src={staticFile('atti/narration-6.wav')} />}
 		</Sequence>
 		<Sequence name="내레이션 7" from={932} durationInFrames={120}>
-			<Audio src={staticFile('atti/narration-7.wav')} />
+			{props.voice !== false && <Audio src={staticFile('atti/narration-7.wav')} />}
 		</Sequence>
 		<Sequence name="내레이션 8" from={1050} durationInFrames={120}>
-			<Audio src={staticFile('atti/narration-8.wav')} />
+			{props.voice !== false && <Audio src={staticFile('atti/narration-8.wav')} />}
 		</Sequence>
 		<Sequence name="내레이션 9" from={1164} durationInFrames={120}>
-			<Audio src={staticFile('atti/narration-9.wav')} />
+			{props.voice !== false && <Audio src={staticFile('atti/narration-9.wav')} />}
 		</Sequence>
 	</AbsoluteFill>
 );

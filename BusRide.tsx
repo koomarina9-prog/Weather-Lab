@@ -5,8 +5,8 @@ import {ThreeCanvas} from '@remotion/three';
 import React, {useEffect, useMemo, useState} from 'react';
 import {AbsoluteFill, Easing, Interactive, Sequence, cancelRender, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
-import {Cabin} from './BusCabin';
-import {FRONT_DOOR, HAZE, Street, place, useScene, type Scene} from './BusStreet';
+import {Cabin, WindowSeat} from './BusCabin';
+import {FRONT_DOOR, HAZE, Street, moodAt, place, useScene, type Scene} from './BusStreet';
 
 const {fontFamily} = loadFont('normal', {weights: ['700', '900'], ignoreTooManyRequestsWarning: true});
 
@@ -19,16 +19,21 @@ const smooth = {...clamp, easing: Easing.inOut(Easing.sin)};
 // 30fps. 걷기 → 승차 → 버스 → 하차 → 한강까지 걷기
 const BOARD = 236;
 const RIDE = 262;
-const LEAVE = 856;
-export const BUS_RIDE_FRAMES = 1080;
+const LEAVE = 1116;
+export const BUS_RIDE_FRAMES = 1380;
+
+// 오후에 출발해 한강에 닿을 때 노을이 진다
+const duskAt = (frame: number) => interpolate(frame, [0, 262, 622, 836, 1116, 1300], [0, 0.08, 0.4, 0.62, 0.88, 1], clamp);
 
 // 버스 구간: 주요 장면만 실제 속도로 보여 주고 사이는 건너뛴다. v = m/s
 const CLIPS = [
 	{from: RIDE, to: 392, s: 101.5, v: [0, 27]},
 	{from: 392, to: 482, s: 1040, v: [27, 20]},
 	{from: 482, to: 622, s: 1846, v: [21, 21]},
-	{from: 622, to: 716, s: 2826, v: [27, 28]},
-	{from: 716, to: LEAVE, s: 4319 - (38 * (828 - 716)) / 60, v: [38, 0], stop: 828},
+	{from: 622, to: 742, s: 1944, v: [21, 17], window: 1}, // 오른쪽 창밖: 서초역 거리
+	{from: 742, to: 836, s: 2826, v: [27, 28]},
+	{from: 836, to: 976, s: 4180, v: [20, 20], window: -1}, // 왼쪽 창밖: 한강과 세빛섬
+	{from: 976, to: LEAVE, s: 4319 - (24 * 112) / 60, v: [24, 0], stop: 1088},
 ] as const;
 const CUT = 7;
 
@@ -67,8 +72,13 @@ const shotAt = (scene: Scene, frame: number): Shot => {
 	}
 	if (frame < LEAVE + 8) {
 		const {s, v} = rideAt(frame);
-		const q = place(scene, s, 11.7);
 		const shake = Math.min(1, v / 18);
+		const window = windowAt(frame);
+		if (window) {
+			const w = place(scene, s, 11.4 + window * 0.75);
+			return {eye: new THREE.Vector3(w.x, 2.45 + Math.sin(frame * 0.9) * 0.008 * shake, w.z), yaw: w.yaw - window * 1.22, pitch: 0.03, roll: 0, fov: 56, near: s};
+		}
+		const q = place(scene, s, 11.7);
 		return {
 			eye: new THREE.Vector3(q.x, 2.52 + (Math.sin(frame * 0.9) * 0.008 + Math.sin(frame * 2.3) * 0.004) * shake, q.z),
 			yaw: q.yaw + cabinLook(frame),
@@ -79,20 +89,24 @@ const shotAt = (scene: Scene, frame: number): Shot => {
 		};
 	}
 	// 정류장에서 내려 세빛섬이 보이는 물가로
-	const t = interpolate(frame, [LEAVE, 1010], [0, 1], {...clamp, easing: Easing.out(Easing.sin)});
+	const t = interpolate(frame, [LEAVE, 1270], [0, 1], {...clamp, easing: Easing.out(Easing.sin)});
 	const beat = t * 15 * 4.1;
-	const pace = interpolate(frame, [LEAVE, 960, 1010], [1, 1, 0], clamp);
+	const pace = interpolate(frame, [LEAVE, 1220, 1270], [1, 1, 0], clamp);
 	return {
 		eye: new THREE.Vector3(1566 - 15.5 * t, 1.66 + Math.abs(Math.sin(beat)) * 0.045 * pace, 625 - 7 * t),
-		yaw: interpolate(frame, [LEAVE, 940, 1080], [1.45, 1.2, 0.74], smooth),
+		yaw: interpolate(frame, [LEAVE, 1200, 1350], [1.4, 1.15, 0.7], smooth),
 		pitch: 0.035,
 		roll: Math.sin(beat) * 0.005 * pace,
 		fov: 58,
 		near: 4318,
 	};
 };
+const windowAt = (frame: number) => {
+	const c = clipAt(frame);
+	return 'window' in c ? c.window : 0;
+};
 // 창밖을 보는 고개 방향(왼쪽 +)
-const cabinLook = (frame: number) => interpolate(frame, [262, 300, 392, 393, 440, 481, 482, 540, 600, 621, 622, 660, 715, 716, 780, 830], [-0.16, -0.04, -0.12, -0.3, -0.26, -0.1, 0, -0.2, -0.06, 0, -0.34, -0.3, -0.12, 0.02, 0.1, -0.12], clamp);
+const cabinLook = (frame: number) => interpolate(frame, [262, 300, 392, 393, 440, 481, 482, 540, 600, 621, 742, 780, 835, 976, 1040, 1090], [-0.16, -0.04, -0.12, -0.3, -0.26, -0.1, 0, -0.2, -0.06, 0, -0.34, -0.3, -0.12, 0.02, 0.1, -0.12], clamp);
 
 const Eye: React.FC<{readonly shot: Shot}> = ({shot}) => {
 	const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -117,7 +131,7 @@ const World: React.FC<{readonly file: string; readonly buildings: string; readon
 	return (
 		<>
 			<Eye shot={shot} />
-			<Street scene={scene} buildings={buildings} eye={shot.eye} look={look} near={near} time={frame / 30} bus={bus} walkers={frame < 392} river={frame >= LEAVE} />
+			<Street scene={scene} buildings={buildings} eye={shot.eye} look={look} near={near} time={frame / 30} bus={bus} walkers={frame < 482 || windowAt(frame) === 1} river={frame >= LEAVE} mood={moodAt(duskAt(frame))} />
 		</>
 	);
 };
@@ -209,7 +223,7 @@ export const BusRide: React.FC<BusRideProps> = ({scene, buildings, start, end, d
 					{riding ? (
 						<div style={{position: 'absolute', inset: 0, translate: `0px ${Math.sin(frame * 0.9) * 2.2 * Math.min(1, ride.v / 18)}px`, scale: '1.006'}}>
 							<ThreeCanvas width={width} height={height} flat gl={{antialias: true, alpha: true}}>
-								<Cabin yaw={cabinLook(frame)} pitch={-0.05} fov={64} sway={[ride.pull * 0.035 + Math.sin(frame * 0.23) * 0.03, Math.sin(frame * 0.17) * 0.03 + bend * 0.16]} steer={-bend * 1.5} label={board.label} name={board.name} />
+								{windowAt(frame) ? <WindowSeat side={windowAt(frame) > 0 ? 1 : -1} fov={56} dusk={duskAt(frame)} bob={Math.sin(frame * 0.7) * 0.003} /> : <Cabin yaw={cabinLook(frame)} pitch={-0.05} fov={64} sway={[ride.pull * 0.035 + Math.sin(frame * 0.23) * 0.03, Math.sin(frame * 0.17) * 0.03 + bend * 0.16]} steer={-bend * 1.5} label={board.label} name={board.name} dusk={duskAt(frame)} />}
 							</ThreeCanvas>
 						</div>
 					) : null}
@@ -229,11 +243,11 @@ export const BusRide: React.FC<BusRideProps> = ({scene, buildings, start, end, d
 				<div style={{fontSize: 62, fontWeight: 900, letterSpacing: -2, lineHeight: 1.25}}>강남역9번출구</div>
 			</Card>
 			<RouteBar />
-			<Card name="도착 안내" from={LEAVE + 16} to={968}>
+			<Card name="도착 안내" from={LEAVE + 16} to={1236}>
 				<div style={{fontSize: 32, fontWeight: 700, color: '#B9C6DA'}}>내린 정류장</div>
 				<div style={{fontSize: 62, fontWeight: 900, letterSpacing: -2, lineHeight: 1.25}}>반포한강공원.세빛섬</div>
 			</Card>
-			<Card name="마무리" from={972} to={2000}>
+			<Card name="마무리" from={1244} to={2000}>
 				<div style={{fontSize: 36, fontWeight: 700, color: '#B9C6DA'}}>
 					{start} → {end}
 				</div>
@@ -250,7 +264,7 @@ export const BusRide: React.FC<BusRideProps> = ({scene, buildings, start, end, d
 			<Sequence name="안내방송 2" from={492} durationInFrames={130}>
 				<Audio src={staticFile('bus-voice-2.wav')} />
 			</Sequence>
-			<Sequence name="안내방송 3" from={724} durationInFrames={130}>
+			<Sequence name="안내방송 3" from={984} durationInFrames={130}>
 				<Audio src={staticFile('bus-voice-3.wav')} />
 			</Sequence>
 		</AbsoluteFill>
