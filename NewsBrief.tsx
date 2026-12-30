@@ -508,16 +508,10 @@ export const NewsBrief: React.FC<NewsBriefProps> = (props) => {
 						timestampMs: 4970,
 						confidence: null
 					}, {
-						text: ' 최대',
+						text: ' 최대를',
 						startMs: 5140,
-						endMs: 5320,
-						timestampMs: 5230,
-						confidence: null
-					}, {
-						text: ' 를',
-						startMs: 5320,
 						endMs: 5480,
-						timestampMs: 5400,
+						timestampMs: 5310,
 						confidence: null
 					}, {
 						text: ' 기록했습니다.',
@@ -538,7 +532,7 @@ export const NewsBrief: React.FC<NewsBriefProps> = (props) => {
 						timestampMs: 9110,
 						confidence: null
 					}, {
-						text: ' 21일까지',
+						text: ' 20일까지',
 						startMs: 9360,
 						endMs: 10520,
 						timestampMs: 9940,
